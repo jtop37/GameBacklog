@@ -10,6 +10,7 @@ public class MainViewModel : ObservableObject
     private readonly GameRepository repository;
     private int sortIndex;
     private int filterIndex;
+    private string searchText = string.Empty;
 
     public MainViewModel(GameRepository repository)
     {
@@ -43,6 +44,16 @@ public class MainViewModel : ObservableObject
         }
     }
 
+    public string SearchText
+    {
+        get => searchText;
+        set
+        {
+            if (SetProperty(ref searchText, value ?? string.Empty))
+                Refresh();
+        }
+    }
+
     public async Task LoadAsync()
     {
         await repository.LoadAsync();
@@ -51,9 +62,13 @@ public class MainViewModel : ObservableObject
 
     private void Refresh()
     {
-        var games = FilterIndex == 0
-            ? repository.Games
-            : repository.Games.Where(game => (int)game.Status == FilterIndex - 1);
+        IEnumerable<Game> games = repository.Games;
+
+        if (FilterIndex > 0)
+            games = games.Where(game => (int)game.Status == FilterIndex - 1);
+
+        if (!string.IsNullOrWhiteSpace(SearchText))
+            games = games.Where(game => game.Title.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
         Games.Clear();
         foreach (var game in ((GameSortMode)SortIndex).Apply(games))
