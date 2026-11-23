@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:GameBacklog.ViewModels"
              x:Class="GameBacklog.Views.AddGamePage"
              x:DataType="vm:AddGameViewModel"
-             Title="Add game">
+             Title="{Binding PageTitle}">
 
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="16" MaximumWidthRequest="560">
@@ -37,7 +37,7 @@
 
             <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource Magenta}" />
 
-            <Button Text="Save game" Command="{Binding SaveCommand}" />
+            <Button Text="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
         </VerticalStackLayout>
     </ScrollView>
 

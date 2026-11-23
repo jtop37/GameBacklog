@@ -56,6 +56,11 @@
                         Margin="16"
                         HorizontalOptions="Start"
                         VerticalOptions="Start" />
+                <Button Text="Edit"
+                        Clicked="OnEditClicked"
+                        Margin="16"
+                        HorizontalOptions="End"
+                        VerticalOptions="Start" />
             </Grid>
 
             <VerticalStackLayout Padding="20,0" Spacing="4">

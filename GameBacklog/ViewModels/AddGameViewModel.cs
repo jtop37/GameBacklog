@@ -8,6 +8,7 @@ namespace GameBacklog.ViewModels;
 public class AddGameViewModel : ObservableObject
 {
     private readonly GameRepository repository;
+    private Game? editedGame;
     private string title = string.Empty;
     private string? platform;
     private string yearText = DateTime.Now.Year.ToString();
@@ -37,6 +38,12 @@ public class AddGameViewModel : ObservableObject
     public ICommand SaveCommand { get; }
 
     public ICommand PickImageCommand { get; }
+
+    public bool IsEditing => editedGame is not null;
+
+    public string PageTitle => IsEditing ? "Edit game" : "Add game";
+
+    public string SaveButtonText => IsEditing ? "Save changes" : "Save game";
 
     public string ErrorMessage
     {
@@ -68,6 +75,23 @@ public class AddGameViewModel : ObservableObject
         set => SetProperty(ref yearText, value);
     }
 
+    public async Task LoadAsync(Guid id)
+    {
+        await repository.LoadAsync();
+        editedGame = repository.Find(id);
+        if (editedGame is null)
+            return;
+
+        Title = editedGame.Title;
+        Platform = Platforms.Contains(editedGame.Platform) ? editedGame.Platform : "Other";
+        YearText = editedGame.Year.ToString();
+        ImagePath = editedGame.ImagePath;
+
+        OnPropertyChanged(nameof(IsEditing));
+        OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(SaveButtonText));
+    }
+
     private async Task SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(Title))
@@ -84,13 +108,24 @@ public class AddGameViewModel : ObservableObject
 
         ErrorMessage = string.Empty;
 
-        await repository.AddAsync(new Game
+        if (editedGame is not null)
         {
-            Title = Title.Trim(),
-            Platform = Platform ?? "Other",
-            Year = year,
-            ImagePath = ImagePath
-        });
+            editedGame.Title = Title.Trim();
+            editedGame.Platform = Platform ?? "Other";
+            editedGame.Year = year;
+            editedGame.ImagePath = ImagePath;
+            await repository.SaveAsync();
+        }
+        else
+        {
+            await repository.AddAsync(new Game
+            {
+                Title = Title.Trim(),
+                Platform = Platform ?? "Other",
+                Year = year,
+                ImagePath = ImagePath
+            });
+        }
 
         await Shell.Current.GoToAsync("..");
     }
