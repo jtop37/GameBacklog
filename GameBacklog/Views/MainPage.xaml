@@ -21,6 +21,10 @@
         <Picker ItemsSource="{Binding SortOptions}"
                 SelectedIndex="{Binding SortIndex}"
                 WidthRequest="170" />
+        <Button Text="{Binding SortDirectionText}"
+                Command="{Binding ToggleSortDirectionCommand}"
+                WidthRequest="44"
+                Padding="0" />
         <Label Text="Status" VerticalOptions="Center" Margin="12,0,0,0" />
         <Picker ItemsSource="{Binding FilterOptions}"
                 SelectedIndex="{Binding FilterIndex}"

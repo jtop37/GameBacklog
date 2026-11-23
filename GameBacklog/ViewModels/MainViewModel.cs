@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using GameBacklog.Common;
 using GameBacklog.Models;
 using GameBacklog.Services;
@@ -11,11 +12,22 @@ public class MainViewModel : ObservableObject
     private int sortIndex;
     private int filterIndex;
     private string searchText = string.Empty;
+    private bool reversed;
 
     public MainViewModel(GameRepository repository)
     {
         this.repository = repository;
+        ToggleSortDirectionCommand = new Command(() =>
+        {
+            reversed = !reversed;
+            OnPropertyChanged(nameof(SortDirectionText));
+            Refresh();
+        });
     }
+
+    public ICommand ToggleSortDirectionCommand { get; }
+
+    public string SortDirectionText => reversed ? "↑" : "↓";
 
     public ObservableCollection<Game> Games { get; } = new();
 
@@ -71,7 +83,7 @@ public class MainViewModel : ObservableObject
             games = games.Where(game => game.Title.Contains(SearchText.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
         Games.Clear();
-        foreach (var game in ((GameSortMode)SortIndex).Apply(games))
+        foreach (var game in ((GameSortMode)SortIndex).Apply(games, reversed))
             Games.Add(game);
     }
 }
