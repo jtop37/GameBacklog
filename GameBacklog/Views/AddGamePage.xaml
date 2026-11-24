@@ -4,7 +4,7 @@
              xmlns:vm="clr-namespace:GameBacklog.ViewModels"
              x:Class="GameBacklog.Views.AddGamePage"
              x:DataType="vm:AddGameViewModel"
-             Title="Add game">
+             Title="{Binding PageTitle}">
 
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="16" MaximumWidthRequest="560">
@@ -25,6 +25,21 @@
                 <Entry Text="{Binding YearText}" Keyboard="Numeric" MaxLength="4" />
             </VerticalStackLayout>
 
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                <VerticalStackLayout Spacing="4">
+                    <Label Text="Status" FontAttributes="Bold" />
+                    <Picker ItemsSource="{Binding StatusOptions}"
+                            SelectedIndex="{Binding StatusIndex}" />
+                </VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1" Spacing="4">
+                    <Label Text="{Binding RatingText, StringFormat='Rating: {0}'}" FontAttributes="Bold" />
+                    <Stepper Minimum="0"
+                             Maximum="10"
+                             Increment="1"
+                             Value="{Binding RatingValue}" />
+                </VerticalStackLayout>
+            </Grid>
+
             <VerticalStackLayout Spacing="8">
                 <Label Text="Cover image" FontAttributes="Bold" />
                 <Image Source="{Binding ImagePath}"
@@ -37,7 +52,7 @@
 
             <Label Text="{Binding ErrorMessage}" TextColor="{StaticResource Magenta}" />
 
-            <Button Text="Save game" Command="{Binding SaveCommand}" />
+            <Button Text="{Binding SaveButtonText}" Command="{Binding SaveCommand}" />
         </VerticalStackLayout>
     </ScrollView>
 

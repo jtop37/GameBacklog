@@ -26,6 +26,12 @@ public partial class GameDetailPage : ContentPage
     private async void OnBackClicked(object? sender, EventArgs e) =>
         await Shell.Current.GoToAsync("..");
 
+    private async void OnEditClicked(object? sender, EventArgs e)
+    {
+        if (viewModel.Game is { } game)
+            await Shell.Current.GoToAsync($"add?id={game.Id}");
+    }
+
     private async void OnDeleteClicked(object? sender, EventArgs e)
     {
         var confirmed = await DisplayAlertAsync("Delete game", "Remove this game from your library?", "Delete", "Cancel");

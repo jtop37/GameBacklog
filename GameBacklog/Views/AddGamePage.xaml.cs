@@ -2,11 +2,23 @@ using GameBacklog.ViewModels;
 
 namespace GameBacklog.Views;
 
+[QueryProperty(nameof(GameId), "id")]
 public partial class AddGamePage : ContentPage
 {
+    private readonly AddGameViewModel viewModel;
+
     public AddGamePage(AddGameViewModel viewModel)
     {
         InitializeComponent();
-        BindingContext = viewModel;
+        BindingContext = this.viewModel = viewModel;
+    }
+
+    public string GameId
+    {
+        set
+        {
+            if (Guid.TryParse(value, out var id))
+                _ = viewModel.LoadAsync(id);
+        }
     }
 }
