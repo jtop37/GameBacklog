@@ -11,12 +11,20 @@
         <ToolbarItem Text="Add game" Clicked="OnAddClicked" />
     </ContentPage.ToolbarItems>
 
-    <Grid RowDefinitions="Auto,*">
-    <HorizontalStackLayout Padding="16,8,16,0" Spacing="8">
+    <Grid RowDefinitions="Auto,Auto,*">
+    <SearchBar Text="{Binding SearchText}"
+               Placeholder="Search by title"
+               Margin="16,8,16,0" />
+
+    <HorizontalStackLayout Grid.Row="1" Padding="16,8,16,0" Spacing="8">
         <Label Text="Sort by" VerticalOptions="Center" />
         <Picker ItemsSource="{Binding SortOptions}"
                 SelectedIndex="{Binding SortIndex}"
                 WidthRequest="170" />
+        <Button Text="{Binding SortDirectionText}"
+                Command="{Binding ToggleSortDirectionCommand}"
+                WidthRequest="44"
+                Padding="0" />
         <Label Text="Status" VerticalOptions="Center" Margin="12,0,0,0" />
         <Picker ItemsSource="{Binding FilterOptions}"
                 SelectedIndex="{Binding FilterIndex}"
@@ -24,7 +32,7 @@
     </HorizontalStackLayout>
 
     <CollectionView x:Name="GamesList"
-                    Grid.Row="1"
+                    Grid.Row="2"
                     ItemsSource="{Binding Games}"
                     SelectionMode="Single"
                     SelectionChanged="OnGameSelected"
