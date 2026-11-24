@@ -14,6 +14,8 @@ public class GameRepository
 
     public ObservableCollection<Game> Games { get; } = new();
 
+    public string? LoadError { get; set; }
+
     public async Task LoadAsync()
     {
         await gate.WaitAsync();
@@ -24,10 +26,24 @@ public class GameRepository
 
             if (File.Exists(filePath))
             {
-                await using var stream = File.OpenRead(filePath);
-                var games = await JsonSerializer.DeserializeAsync<List<Game>>(stream, SerializerOptions);
-                foreach (var game in games ?? new List<Game>())
-                    Games.Add(game);
+                try
+                {
+                    List<Game>? games;
+                    await using (var stream = File.OpenRead(filePath))
+                    {
+                        games = await JsonSerializer.DeserializeAsync<List<Game>>(stream, SerializerOptions);
+                    }
+
+                    foreach (var game in games ?? new List<Game>())
+                        Games.Add(game);
+                }
+                catch (JsonException)
+                {
+                    var backupPath = Path.Combine(FileSystem.AppDataDirectory, $"games.broken-{DateTime.Now:yyyyMMddHHmmss}.json");
+                    File.Copy(filePath, backupPath, true);
+                    Games.Clear();
+                    LoadError = $"Your library file was damaged and could not be loaded. A copy was saved as {Path.GetFileName(backupPath)}.";
+                }
             }
 
             loaded = true;

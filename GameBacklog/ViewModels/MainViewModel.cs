@@ -72,6 +72,13 @@ public class MainViewModel : ObservableObject
         Refresh();
     }
 
+    public string? TakeLoadError()
+    {
+        var error = repository.LoadError;
+        repository.LoadError = null;
+        return error;
+    }
+
     private void Refresh()
     {
         IEnumerable<Game> games = repository.Games;

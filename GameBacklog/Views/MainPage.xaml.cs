@@ -17,6 +17,9 @@ public partial class MainPage : ContentPage
     {
         base.OnAppearing();
         await viewModel.LoadAsync();
+
+        if (viewModel.TakeLoadError() is { } error)
+            await DisplayAlertAsync("Library", error, "OK");
     }
 
     private async void OnAddClicked(object? sender, EventArgs e) =>
