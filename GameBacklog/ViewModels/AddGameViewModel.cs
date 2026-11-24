@@ -14,6 +14,8 @@ public class AddGameViewModel : ObservableObject
     private string yearText = DateTime.Now.Year.ToString();
     private string? imagePath;
     private string errorMessage = string.Empty;
+    private int statusIndex;
+    private double ratingValue;
 
     public AddGameViewModel(GameRepository repository)
     {
@@ -75,6 +77,26 @@ public class AddGameViewModel : ObservableObject
         set => SetProperty(ref yearText, value);
     }
 
+    public IReadOnlyList<string> StatusOptions => GameStatusExtensions.Labels;
+
+    public int StatusIndex
+    {
+        get => statusIndex;
+        set => SetProperty(ref statusIndex, value);
+    }
+
+    public double RatingValue
+    {
+        get => ratingValue;
+        set
+        {
+            if (SetProperty(ref ratingValue, value))
+                OnPropertyChanged(nameof(RatingText));
+        }
+    }
+
+    public string RatingText => RatingValue > 0 ? $"{RatingValue:0}/10" : "Not rated";
+
     public async Task LoadAsync(Guid id)
     {
         await repository.LoadAsync();
@@ -86,6 +108,8 @@ public class AddGameViewModel : ObservableObject
         Platform = Platforms.Contains(editedGame.Platform) ? editedGame.Platform : "Other";
         YearText = editedGame.Year.ToString();
         ImagePath = editedGame.ImagePath;
+        StatusIndex = (int)editedGame.Status;
+        RatingValue = editedGame.Rating;
 
         OnPropertyChanged(nameof(IsEditing));
         OnPropertyChanged(nameof(PageTitle));
@@ -114,6 +138,8 @@ public class AddGameViewModel : ObservableObject
             editedGame.Platform = Platform ?? "Other";
             editedGame.Year = year;
             editedGame.ImagePath = ImagePath;
+            editedGame.Status = (GameStatus)Math.Max(StatusIndex, 0);
+            editedGame.Rating = (int)RatingValue;
             await repository.SaveAsync();
         }
         else
@@ -123,7 +149,9 @@ public class AddGameViewModel : ObservableObject
                 Title = Title.Trim(),
                 Platform = Platform ?? "Other",
                 Year = year,
-                ImagePath = ImagePath
+                ImagePath = ImagePath,
+                Status = (GameStatus)Math.Max(StatusIndex, 0),
+                Rating = (int)RatingValue
             });
         }
 
