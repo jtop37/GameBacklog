@@ -1,15 +1,21 @@
 using System.Text.Json.Serialization;
 using GameBacklog.Common;
+using SQLite;
 
 namespace GameBacklog.Models;
 
+[Table("achievements")]
 public class Achievement : ObservableObject
 {
     private string name = string.Empty;
     private string description = string.Empty;
     private DateTime? unlockedAt;
 
+    [PrimaryKey]
     public Guid Id { get; set; } = Guid.NewGuid();
+
+    [Indexed]
+    public Guid GameId { get; set; }
 
     public string Name
     {
