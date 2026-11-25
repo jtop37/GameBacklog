@@ -127,6 +127,24 @@ public class GameDetailViewModel : ObservableObject
         await repository.SaveAsync();
     }
 
+    public async Task UpdateAchievementAsync(Achievement achievement, string name, string description)
+    {
+        achievement.Name = name.Trim();
+        achievement.Description = description.Trim();
+        await repository.SaveAsync();
+    }
+
+    public async Task DeleteAchievementAsync(Achievement achievement)
+    {
+        if (Game is null)
+            return;
+
+        Game.Achievements.Remove(achievement);
+        Game.NotifyAchievementsChanged();
+        RefreshAchievements();
+        await repository.SaveAsync();
+    }
+
     private void RefreshAchievements()
     {
         UnlockedAchievements.Clear();
