@@ -1,15 +1,14 @@
 using System.Collections.ObjectModel;
-using System.Text.Json;
 using GameBacklog.Models;
+using SQLite;
 
 namespace GameBacklog.Services;
 
 public class GameRepository
 {
-    private static readonly JsonSerializerOptions SerializerOptions = new() { WriteIndented = true };
-
-    private readonly string filePath = Path.Combine(FileSystem.AppDataDirectory, "games.json");
+    private readonly string databasePath = Path.Combine(FileSystem.AppDataDirectory, "gamebacklog.db3");
     private readonly SemaphoreSlim gate = new(1, 1);
+    private SQLiteAsyncConnection? database;
     private bool loaded;
 
     public ObservableCollection<Game> Games { get; } = new();
@@ -24,26 +23,16 @@ public class GameRepository
             if (loaded)
                 return;
 
-            if (File.Exists(filePath))
-            {
-                try
-                {
-                    List<Game>? games;
-                    await using (var stream = File.OpenRead(filePath))
-                    {
-                        games = await JsonSerializer.DeserializeAsync<List<Game>>(stream, SerializerOptions);
-                    }
+            var db = await GetDatabaseAsync();
+            var games = await db.Table<Game>().ToListAsync();
+            var achievements = await db.Table<Achievement>().ToListAsync();
 
-                    foreach (var game in games ?? new List<Game>())
-                        Games.Add(game);
-                }
-                catch (JsonException)
-                {
-                    var backupPath = Path.Combine(FileSystem.AppDataDirectory, $"games.broken-{DateTime.Now:yyyyMMddHHmmss}.json");
-                    File.Copy(filePath, backupPath, true);
-                    Games.Clear();
-                    LoadError = $"Your library file was damaged and could not be loaded. A copy was saved as {Path.GetFileName(backupPath)}.";
-                }
+            foreach (var game in games)
+            {
+                foreach (var achievement in achievements.Where(a => a.GameId == game.Id))
+                    game.Achievements.Add(achievement);
+
+                Games.Add(game);
             }
 
             loaded = true;
@@ -59,8 +48,24 @@ public class GameRepository
         await gate.WaitAsync();
         try
         {
-            await using var stream = File.Create(filePath);
-            await JsonSerializer.SerializeAsync(stream, Games, SerializerOptions);
+            var db = await GetDatabaseAsync();
+            var games = Games.ToList();
+
+            await db.RunInTransactionAsync(connection =>
+            {
+                connection.DeleteAll<Achievement>();
+                connection.DeleteAll<Game>();
+
+                foreach (var game in games)
+                {
+                    connection.Insert(game);
+                    foreach (var achievement in game.Achievements)
+                    {
+                        achievement.GameId = game.Id;
+                        connection.Insert(achievement);
+                    }
+                }
+            });
         }
         finally
         {
@@ -80,5 +85,16 @@ public class GameRepository
     {
         Games.Remove(game);
         await SaveAsync();
+    }
+
+    private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
+    {
+        if (database is not null)
+            return database;
+
+        database = new SQLiteAsyncConnection(databasePath);
+        await database.CreateTableAsync<Game>();
+        await database.CreateTableAsync<Achievement>();
+        return database;
     }
 }
