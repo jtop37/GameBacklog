@@ -95,6 +95,16 @@ public class GameDetailViewModel : ObservableObject
         await repository.SaveAsync();
     }
 
+    public async Task SetPlaytimeAsync()
+    {
+        if (Game is null || !double.TryParse(PlaytimeToAdd, out var hours) || hours < 0)
+            return;
+
+        Game.PlaytimeHours = hours;
+        PlaytimeToAdd = string.Empty;
+        await repository.SaveAsync();
+    }
+
     public async Task DeleteAsync()
     {
         if (Game is not null)

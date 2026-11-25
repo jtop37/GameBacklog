@@ -45,6 +45,9 @@ public partial class GameDetailPage : ContentPage
     private async void OnLogPlaytimeClicked(object? sender, EventArgs e) =>
         await viewModel.LogPlaytimeAsync();
 
+    private async void OnSetPlaytimeClicked(object? sender, EventArgs e) =>
+        await viewModel.SetPlaytimeAsync();
+
     private async void OnAddAchievementClicked(object? sender, EventArgs e) =>
         await viewModel.AddAchievementAsync();
 
