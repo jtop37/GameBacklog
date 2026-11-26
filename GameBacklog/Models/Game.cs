@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
 using System.Text.Json.Serialization;
 using GameBacklog.Common;
+using SQLite;
 
 namespace GameBacklog.Models;
 
+[Table("games")]
 public class Game : ObservableObject
 {
     private string title = string.Empty;
@@ -14,10 +16,12 @@ public class Game : ObservableObject
     private int rating;
     private double playtimeHours;
 
+    [PrimaryKey]
     public Guid Id { get; set; } = Guid.NewGuid();
 
     public DateTime AddedAt { get; set; } = DateTime.Now;
 
+    [Ignore]
     public ObservableCollection<Achievement> Achievements { get; set; } = new();
 
     public string Title

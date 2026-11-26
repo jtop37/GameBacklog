@@ -58,7 +58,7 @@ public class GameDetailViewModel : ObservableObject
 
             Game.Status = (GameStatus)value;
             OnPropertyChanged();
-            _ = repository.SaveAsync();
+            _ = repository.SaveAsync(Game);
         }
     }
 
@@ -72,7 +72,7 @@ public class GameDetailViewModel : ObservableObject
 
             Game.Rating = (int)value;
             OnPropertyChanged();
-            _ = repository.SaveAsync();
+            _ = repository.SaveAsync(Game);
         }
     }
 
@@ -92,7 +92,7 @@ public class GameDetailViewModel : ObservableObject
 
         Game.PlaytimeHours += hours;
         PlaytimeToAdd = string.Empty;
-        await repository.SaveAsync();
+        await repository.SaveAsync(Game);
     }
 
     public async Task SetPlaytimeAsync()
@@ -102,7 +102,7 @@ public class GameDetailViewModel : ObservableObject
 
         Game.PlaytimeHours = hours;
         PlaytimeToAdd = string.Empty;
-        await repository.SaveAsync();
+        await repository.SaveAsync(Game);
     }
 
     public async Task DeleteAsync()
@@ -126,7 +126,7 @@ public class GameDetailViewModel : ObservableObject
         NewAchievementDescription = string.Empty;
         Game.NotifyAchievementsChanged();
         RefreshAchievements();
-        await repository.SaveAsync();
+        await repository.SaveAsync(Game);
     }
 
     public async Task ToggleAchievementAsync(Achievement achievement)
@@ -134,14 +134,14 @@ public class GameDetailViewModel : ObservableObject
         achievement.UnlockedAt = achievement.IsUnlocked ? null : DateTime.Now;
         Game?.NotifyAchievementsChanged();
         RefreshAchievements();
-        await repository.SaveAsync();
+        await repository.SaveAsync(Game);
     }
 
     public async Task UpdateAchievementAsync(Achievement achievement, string name, string description)
     {
         achievement.Name = name.Trim();
         achievement.Description = description.Trim();
-        await repository.SaveAsync();
+        await repository.SaveAsync(Game);
     }
 
     public async Task DeleteAchievementAsync(Achievement achievement)
@@ -152,7 +152,7 @@ public class GameDetailViewModel : ObservableObject
         Game.Achievements.Remove(achievement);
         Game.NotifyAchievementsChanged();
         RefreshAchievements();
-        await repository.SaveAsync();
+        await repository.SaveAsync(Game);
     }
 
     private void RefreshAchievements()

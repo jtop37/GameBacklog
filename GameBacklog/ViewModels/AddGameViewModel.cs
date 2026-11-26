@@ -140,7 +140,7 @@ public class AddGameViewModel : ObservableObject
             editedGame.ImagePath = ImagePath;
             editedGame.Status = (GameStatus)Math.Max(StatusIndex, 0);
             editedGame.Rating = (int)RatingValue;
-            await repository.SaveAsync();
+            await repository.SaveAsync(editedGame);
         }
         else
         {
