@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using GameBacklog.Models;
 using SQLite;
 
@@ -7,6 +8,7 @@ namespace GameBacklog.Services;
 public class GameRepository
 {
     private readonly string databasePath = Path.Combine(FileSystem.AppDataDirectory, "gamebacklog.db3");
+    private readonly string legacyJsonPath = Path.Combine(FileSystem.AppDataDirectory, "games.json");
     private readonly SemaphoreSlim gate = new(1, 1);
     private SQLiteAsyncConnection? database;
     private bool loaded;
@@ -24,6 +26,8 @@ public class GameRepository
                 return;
 
             var db = await GetDatabaseAsync();
+            await ImportLegacyJsonAsync(db);
+
             var games = await db.Table<Game>().ToListAsync();
             var achievements = await db.Table<Achievement>().ToListAsync();
 
@@ -85,6 +89,41 @@ public class GameRepository
     {
         Games.Remove(game);
         await SaveAsync();
+    }
+
+    private async Task ImportLegacyJsonAsync(SQLiteAsyncConnection db)
+    {
+        if (!File.Exists(legacyJsonPath))
+            return;
+
+        List<Game>? games;
+        try
+        {
+            await using var stream = File.OpenRead(legacyJsonPath);
+            games = await JsonSerializer.DeserializeAsync<List<Game>>(stream);
+        }
+        catch (JsonException)
+        {
+            var backupName = $"games.broken-{DateTime.Now:yyyyMMddHHmmss}.json";
+            File.Move(legacyJsonPath, Path.Combine(FileSystem.AppDataDirectory, backupName), true);
+            LoadError = $"Your old library file was damaged and could not be imported. It was saved as {backupName}.";
+            return;
+        }
+
+        await db.RunInTransactionAsync(connection =>
+        {
+            foreach (var game in games ?? new List<Game>())
+            {
+                connection.InsertOrReplace(game);
+                foreach (var achievement in game.Achievements)
+                {
+                    achievement.GameId = game.Id;
+                    connection.InsertOrReplace(achievement);
+                }
+            }
+        });
+
+        File.Move(legacyJsonPath, legacyJsonPath + ".imported", true);
     }
 
     private async Task<SQLiteAsyncConnection> GetDatabaseAsync()
