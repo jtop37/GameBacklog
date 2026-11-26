@@ -33,10 +33,16 @@
                         <Label Text="{Binding Description}" TextColor="{StaticResource Gray500}" />
                         <Label Text="{Binding UnlockedText}" FontSize="12" TextColor="{StaticResource Primary}" />
                     </VerticalStackLayout>
-                    <Button Grid.Column="1"
-                            Text="{Binding ToggleText}"
-                            VerticalOptions="Center"
-                            Clicked="OnToggleAchievementClicked" />
+                    <HorizontalStackLayout Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                        <Button Text="{Binding ToggleText}"
+                                Clicked="OnToggleAchievementClicked" />
+                        <Button Text="Edit"
+                                BackgroundColor="{StaticResource Gray500}"
+                                Clicked="OnEditAchievementClicked" />
+                        <Button Text="Delete"
+                                BackgroundColor="{StaticResource Magenta}"
+                                Clicked="OnDeleteAchievementClicked" />
+                    </HorizontalStackLayout>
                 </Grid>
             </Border>
         </DataTemplate>
@@ -111,9 +117,13 @@
                 </VerticalStackLayout>
             </Grid>
 
-            <Grid Padding="20,0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <Entry Text="{Binding PlaytimeToAdd}" Placeholder="Hours played" Keyboard="Numeric" />
-                <Button Grid.Column="1" Text="Log playtime" Clicked="OnLogPlaytimeClicked" />
+            <Grid Padding="20,0" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                <Entry Text="{Binding PlaytimeToAdd}" Placeholder="Hours" Keyboard="Numeric" />
+                <Button Grid.Column="1" Text="Add hours" Clicked="OnLogPlaytimeClicked" />
+                <Button Grid.Column="2"
+                        Text="Set total"
+                        BackgroundColor="{StaticResource Gray500}"
+                        Clicked="OnSetPlaytimeClicked" />
             </Grid>
 
             <VerticalStackLayout Padding="20,0" Spacing="8">

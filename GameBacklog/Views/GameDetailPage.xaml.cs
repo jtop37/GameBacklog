@@ -45,6 +45,9 @@ public partial class GameDetailPage : ContentPage
     private async void OnLogPlaytimeClicked(object? sender, EventArgs e) =>
         await viewModel.LogPlaytimeAsync();
 
+    private async void OnSetPlaytimeClicked(object? sender, EventArgs e) =>
+        await viewModel.SetPlaytimeAsync();
+
     private async void OnAddAchievementClicked(object? sender, EventArgs e) =>
         await viewModel.AddAchievementAsync();
 
@@ -52,5 +55,31 @@ public partial class GameDetailPage : ContentPage
     {
         if (sender is Button { BindingContext: Achievement achievement })
             await viewModel.ToggleAchievementAsync(achievement);
+    }
+
+    private async void OnEditAchievementClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { BindingContext: Achievement achievement })
+            return;
+
+        var name = await DisplayPromptAsync("Edit achievement", "Name", "Next", "Cancel", initialValue: achievement.Name);
+        if (string.IsNullOrWhiteSpace(name))
+            return;
+
+        var description = await DisplayPromptAsync("Edit achievement", "Description", "Save", "Cancel", initialValue: achievement.Description);
+        if (description is null)
+            return;
+
+        await viewModel.UpdateAchievementAsync(achievement, name, description);
+    }
+
+    private async void OnDeleteAchievementClicked(object? sender, EventArgs e)
+    {
+        if (sender is not Button { BindingContext: Achievement achievement })
+            return;
+
+        var confirmed = await DisplayAlertAsync("Delete achievement", $"Delete \"{achievement.Name}\"?", "Delete", "Cancel");
+        if (confirmed)
+            await viewModel.DeleteAchievementAsync(achievement);
     }
 }
