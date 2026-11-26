@@ -77,18 +77,58 @@ public class GameRepository
         }
     }
 
+    public async Task SaveAsync(Game? game)
+    {
+        if (game is null)
+            return;
+
+        await gate.WaitAsync();
+        try
+        {
+            var db = await GetDatabaseAsync();
+            await db.RunInTransactionAsync(connection =>
+            {
+                connection.InsertOrReplace(game);
+                connection.Execute("DELETE FROM achievements WHERE GameId = ?", game.Id);
+                foreach (var achievement in game.Achievements)
+                {
+                    achievement.GameId = game.Id;
+                    connection.Insert(achievement);
+                }
+            });
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
     public Game? Find(Guid id) => Games.FirstOrDefault(game => game.Id == id);
 
     public async Task AddAsync(Game game)
     {
         Games.Add(game);
-        await SaveAsync();
+        await SaveAsync(game);
     }
 
     public async Task RemoveAsync(Game game)
     {
         Games.Remove(game);
-        await SaveAsync();
+
+        await gate.WaitAsync();
+        try
+        {
+            var db = await GetDatabaseAsync();
+            await db.RunInTransactionAsync(connection =>
+            {
+                connection.Execute("DELETE FROM achievements WHERE GameId = ?", game.Id);
+                connection.Delete(game);
+            });
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     private async Task ImportLegacyJsonAsync(SQLiteAsyncConnection db)
