@@ -95,6 +95,16 @@ public class GameDetailViewModel : ObservableObject
         await repository.SaveAsync();
     }
 
+    public async Task SetPlaytimeAsync()
+    {
+        if (Game is null || !double.TryParse(PlaytimeToAdd, out var hours) || hours < 0)
+            return;
+
+        Game.PlaytimeHours = hours;
+        PlaytimeToAdd = string.Empty;
+        await repository.SaveAsync();
+    }
+
     public async Task DeleteAsync()
     {
         if (Game is not null)
@@ -123,6 +133,24 @@ public class GameDetailViewModel : ObservableObject
     {
         achievement.UnlockedAt = achievement.IsUnlocked ? null : DateTime.Now;
         Game?.NotifyAchievementsChanged();
+        RefreshAchievements();
+        await repository.SaveAsync();
+    }
+
+    public async Task UpdateAchievementAsync(Achievement achievement, string name, string description)
+    {
+        achievement.Name = name.Trim();
+        achievement.Description = description.Trim();
+        await repository.SaveAsync();
+    }
+
+    public async Task DeleteAchievementAsync(Achievement achievement)
+    {
+        if (Game is null)
+            return;
+
+        Game.Achievements.Remove(achievement);
+        Game.NotifyAchievementsChanged();
         RefreshAchievements();
         await repository.SaveAsync();
     }
