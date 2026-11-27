@@ -129,6 +129,8 @@ public class GameRepository
         {
             gate.Release();
         }
+
+        CoverStorage.Delete(game.ImagePath);
     }
 
     private async Task ImportLegacyJsonAsync(SQLiteAsyncConnection db)
