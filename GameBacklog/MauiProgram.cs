@@ -28,6 +28,8 @@ namespace GameBacklog
             builder.Services.AddTransient<GameDetailPage>();
             builder.Services.AddTransient<StatisticsViewModel>();
             builder.Services.AddTransient<StatisticsPage>();
+            builder.Services.AddTransient<SettingsViewModel>();
+            builder.Services.AddTransient<SettingsPage>();
 
 #if DEBUG
     		builder.Logging.AddDebug();

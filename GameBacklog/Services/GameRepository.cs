@@ -103,6 +103,34 @@ public class GameRepository
         }
     }
 
+    public async Task ExportAsync(string path)
+    {
+        await LoadAsync();
+
+        await using var stream = File.Create(path);
+        await JsonSerializer.SerializeAsync(stream, Games.ToList(), new JsonSerializerOptions { WriteIndented = true });
+    }
+
+    public async Task<int> ImportAsync(Stream stream)
+    {
+        await LoadAsync();
+
+        var imported = await JsonSerializer.DeserializeAsync<List<Game>>(stream) ?? new List<Game>();
+        var added = 0;
+
+        foreach (var game in imported.Where(game => Find(game.Id) is null))
+        {
+            if (game.ImagePath is not null && !File.Exists(game.ImagePath))
+                game.ImagePath = null;
+
+            Games.Add(game);
+            await SaveAsync(game);
+            added++;
+        }
+
+        return added;
+    }
+
     public Game? Find(Guid id) => Games.FirstOrDefault(game => game.Id == id);
 
     public async Task AddAsync(Game game)
