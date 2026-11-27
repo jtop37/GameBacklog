@@ -21,6 +21,8 @@ public class Game : ObservableObject
 
     public DateTime AddedAt { get; set; } = DateTime.Now;
 
+    public int? SteamAppId { get; set; }
+
     [Ignore]
     public ObservableCollection<Achievement> Achievements { get; set; } = new();
 

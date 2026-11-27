@@ -1,3 +1,4 @@
+using GameBacklog.Services;
 using GameBacklog.ViewModels;
 
 namespace GameBacklog.Views;
@@ -20,5 +21,11 @@ public partial class AddGamePage : ContentPage
             if (Guid.TryParse(value, out var id))
                 _ = viewModel.LoadAsync(id);
         }
+    }
+
+    private async void OnSteamResultTapped(object? sender, TappedEventArgs e)
+    {
+        if (sender is BindableObject { BindingContext: SteamSearchResult result })
+            await viewModel.SelectSteamResultAsync(result);
     }
 }
