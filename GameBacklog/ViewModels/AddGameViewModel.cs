@@ -12,6 +12,7 @@ public class AddGameViewModel : ObservableObject
     private readonly SteamService steam;
     private Game? editedGame;
     private int? steamAppId;
+    private IReadOnlyList<SteamAchievement> steamAchievements = Array.Empty<SteamAchievement>();
     private string steamQuery = string.Empty;
     private string steamMessage = string.Empty;
     private bool isSearchingSteam;
@@ -89,7 +90,11 @@ public class AddGameViewModel : ObservableObject
         if (await steam.DownloadCoverAsync(result.AppId, details?.HeaderImageUrl) is { } cover)
             SetCover(cover);
 
-        SteamMessage = $"Filled in from Steam: {Title}";
+        steamAchievements = await steam.GetAchievementsAsync(result.AppId);
+
+        SteamMessage = steamAchievements.Count > 0
+            ? $"Filled in from Steam: {Title} ({steamAchievements.Count} achievements)"
+            : $"Filled in from Steam: {Title}";
         IsSearchingSteam = false;
     }
 
@@ -212,11 +217,12 @@ public class AddGameViewModel : ObservableObject
             editedGame.Status = (GameStatus)Math.Max(StatusIndex, 0);
             editedGame.Rating = (int)RatingValue;
             editedGame.SteamAppId = steamAppId ?? editedGame.SteamAppId;
+            AddSteamAchievements(editedGame);
             await repository.SaveAsync(editedGame);
         }
         else
         {
-            await repository.AddAsync(new Game
+            var game = new Game
             {
                 Title = Title.Trim(),
                 Platform = Platform ?? "Other",
@@ -225,7 +231,10 @@ public class AddGameViewModel : ObservableObject
                 Status = (GameStatus)Math.Max(StatusIndex, 0),
                 Rating = (int)RatingValue,
                 SteamAppId = steamAppId
-            });
+            };
+
+            AddSteamAchievements(game);
+            await repository.AddAsync(game);
         }
 
         await Shell.Current.GoToAsync("..");
@@ -244,6 +253,24 @@ public class AddGameViewModel : ObservableObject
 
         await using var source = await file.OpenReadAsync();
         SetCover(await CoverStorage.SaveAsync(source, Path.GetExtension(file.FileName)));
+    }
+
+    private void AddSteamAchievements(Game game)
+    {
+        foreach (var achievement in steamAchievements)
+        {
+            if (game.Achievements.Any(existing => existing.Name == achievement.Name))
+                continue;
+
+            game.Achievements.Add(new Achievement
+            {
+                GameId = game.Id,
+                Name = achievement.Name,
+                Description = achievement.Description
+            });
+        }
+
+        game.NotifyAchievementsChanged();
     }
 
     private void SetCover(string path)

@@ -7,9 +7,21 @@ public record SteamSearchResult(int AppId, string Name, string ImageUrl);
 
 public record SteamGameDetails(int AppId, string Name, int? Year, string? HeaderImageUrl);
 
+public record SteamAchievement(string Name, string Description);
+
 public class SteamService
 {
+    private const string ApiKeyPreference = "steam_api_key";
+
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    public string ApiKey
+    {
+        get => Preferences.Default.Get(ApiKeyPreference, string.Empty);
+        set => Preferences.Default.Set(ApiKeyPreference, value.Trim());
+    }
+
+    public bool HasApiKey => !string.IsNullOrWhiteSpace(ApiKey);
 
     public SteamService()
     {
@@ -53,6 +65,31 @@ public class SteamService
             year = released.Year;
 
         return new SteamGameDetails(appId, name ?? string.Empty, year, header);
+    }
+
+    public async Task<IReadOnlyList<SteamAchievement>> GetAchievementsAsync(int appId)
+    {
+        if (!HasApiKey)
+            return Array.Empty<SteamAchievement>();
+
+        var url = $"https://api.steampowered.com/ISteamUserStats/GetSchemaForGame/v2/?key={Uri.EscapeDataString(ApiKey)}&appid={appId}&l=english";
+        using var response = await http.GetAsync(url);
+        if (!response.IsSuccessStatusCode)
+            return Array.Empty<SteamAchievement>();
+
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+
+        if (!document.RootElement.TryGetProperty("game", out var game) ||
+            !game.TryGetProperty("availableGameStats", out var stats) ||
+            !stats.TryGetProperty("achievements", out var achievements))
+            return Array.Empty<SteamAchievement>();
+
+        return achievements.EnumerateArray()
+            .Select(achievement => new SteamAchievement(
+                achievement.TryGetProperty("displayName", out var name) ? name.GetString() ?? string.Empty : string.Empty,
+                achievement.TryGetProperty("description", out var description) ? description.GetString() ?? string.Empty : string.Empty))
+            .Where(achievement => achievement.Name.Length > 0)
+            .ToList();
     }
 
     public async Task<string?> DownloadCoverAsync(int appId, string? fallbackUrl)

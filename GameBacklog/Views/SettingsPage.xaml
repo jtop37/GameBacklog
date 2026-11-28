@@ -9,6 +9,15 @@
     <ScrollView>
         <VerticalStackLayout Padding="24" Spacing="16" MaximumWidthRequest="560">
             <VerticalStackLayout Spacing="8">
+                <Label Text="Steam" FontSize="20" FontAttributes="Bold" />
+                <Label Text="Searching Steam works without a key. Add a Steam Web API key to also import achievement lists."
+                       TextColor="{StaticResource Gray500}" />
+                <Entry Text="{Binding SteamApiKey}"
+                       Placeholder="Steam Web API key"
+                       IsPassword="True" />
+            </VerticalStackLayout>
+
+            <VerticalStackLayout Spacing="8">
                 <Label Text="Backup" FontSize="20" FontAttributes="Bold" />
                 <Label Text="Export your library to a file or import games from an earlier export. Cover images are not included."
                        TextColor="{StaticResource Gray500}" />
