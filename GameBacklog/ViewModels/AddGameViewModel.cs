@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using GameBacklog.Common;
 using GameBacklog.Models;
@@ -8,7 +9,13 @@ namespace GameBacklog.ViewModels;
 public class AddGameViewModel : ObservableObject
 {
     private readonly GameRepository repository;
+    private readonly SteamService steam;
     private Game? editedGame;
+    private int? steamAppId;
+    private IReadOnlyList<SteamAchievement> steamAchievements = Array.Empty<SteamAchievement>();
+    private string steamQuery = string.Empty;
+    private string steamMessage = string.Empty;
+    private bool isSearchingSteam;
     private string title = string.Empty;
     private string? platform;
     private string yearText = DateTime.Now.Year.ToString();
@@ -17,11 +24,78 @@ public class AddGameViewModel : ObservableObject
     private int statusIndex;
     private double ratingValue;
 
-    public AddGameViewModel(GameRepository repository)
+    public AddGameViewModel(GameRepository repository, SteamService steam)
     {
         this.repository = repository;
+        this.steam = steam;
         SaveCommand = new Command(async () => await SaveAsync());
         PickImageCommand = new Command(async () => await PickImageAsync());
+        SearchSteamCommand = new Command(async () => await SearchSteamAsync());
+    }
+
+    public ICommand SearchSteamCommand { get; }
+
+    public ObservableCollection<SteamSearchResult> SteamResults { get; } = new();
+
+    public string SteamQuery
+    {
+        get => steamQuery;
+        set => SetProperty(ref steamQuery, value);
+    }
+
+    public string SteamMessage
+    {
+        get => steamMessage;
+        set => SetProperty(ref steamMessage, value);
+    }
+
+    public bool IsSearchingSteam
+    {
+        get => isSearchingSteam;
+        set => SetProperty(ref isSearchingSteam, value);
+    }
+
+    public async Task SearchSteamAsync()
+    {
+        if (string.IsNullOrWhiteSpace(SteamQuery))
+            return;
+
+        IsSearchingSteam = true;
+        SteamMessage = string.Empty;
+        SteamResults.Clear();
+
+        var results = await steam.SearchAsync(SteamQuery.Trim());
+        foreach (var result in results.Take(10))
+            SteamResults.Add(result);
+
+        if (SteamResults.Count == 0)
+            SteamMessage = "No games found on Steam.";
+
+        IsSearchingSteam = false;
+    }
+
+    public async Task SelectSteamResultAsync(SteamSearchResult result)
+    {
+        IsSearchingSteam = true;
+        SteamResults.Clear();
+
+        var details = await steam.GetDetailsAsync(result.AppId);
+
+        steamAppId = result.AppId;
+        Title = details?.Name is { Length: > 0 } name ? name : result.Name;
+        Platform = "PC";
+        if (details?.Year is { } year)
+            YearText = year.ToString();
+
+        if (await steam.DownloadCoverAsync(result.AppId, details?.HeaderImageUrl) is { } cover)
+            SetCover(cover);
+
+        steamAchievements = await steam.GetAchievementsAsync(result.AppId);
+
+        SteamMessage = steamAchievements.Count > 0
+            ? $"Filled in from Steam: {Title} ({steamAchievements.Count} achievements)"
+            : $"Filled in from Steam: {Title}";
+        IsSearchingSteam = false;
     }
 
     public IReadOnlyList<string> Platforms { get; } = new[]
@@ -142,19 +216,25 @@ public class AddGameViewModel : ObservableObject
             editedGame.ImagePath = ImagePath;
             editedGame.Status = (GameStatus)Math.Max(StatusIndex, 0);
             editedGame.Rating = (int)RatingValue;
+            editedGame.SteamAppId = steamAppId ?? editedGame.SteamAppId;
+            AddSteamAchievements(editedGame);
             await repository.SaveAsync(editedGame);
         }
         else
         {
-            await repository.AddAsync(new Game
+            var game = new Game
             {
                 Title = Title.Trim(),
                 Platform = Platform ?? "Other",
                 Year = year,
                 ImagePath = ImagePath,
                 Status = (GameStatus)Math.Max(StatusIndex, 0),
-                Rating = (int)RatingValue
-            });
+                Rating = (int)RatingValue,
+                SteamAppId = steamAppId
+            };
+
+            AddSteamAchievements(game);
+            await repository.AddAsync(game);
         }
 
         await Shell.Current.GoToAsync("..");
@@ -173,6 +253,24 @@ public class AddGameViewModel : ObservableObject
 
         await using var source = await file.OpenReadAsync();
         SetCover(await CoverStorage.SaveAsync(source, Path.GetExtension(file.FileName)));
+    }
+
+    private void AddSteamAchievements(Game game)
+    {
+        foreach (var achievement in steamAchievements)
+        {
+            if (game.Achievements.Any(existing => existing.Name == achievement.Name))
+                continue;
+
+            game.Achievements.Add(new Achievement
+            {
+                GameId = game.Id,
+                Name = achievement.Name,
+                Description = achievement.Description
+            });
+        }
+
+        game.NotifyAchievementsChanged();
     }
 
     private void SetCover(string path)

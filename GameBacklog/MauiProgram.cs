@@ -19,6 +19,7 @@ namespace GameBacklog
                 });
 
             builder.Services.AddSingleton<GameRepository>();
+            builder.Services.AddSingleton<SteamService>();
 
             builder.Services.AddTransient<MainViewModel>();
             builder.Services.AddTransient<MainPage>();

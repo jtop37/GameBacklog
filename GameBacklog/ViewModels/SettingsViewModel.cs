@@ -15,11 +15,25 @@ public class SettingsViewModel : ObservableObject
     });
 
     private readonly GameRepository repository;
+    private readonly SteamService steam;
     private string statusMessage = string.Empty;
+    private string steamApiKey;
 
-    public SettingsViewModel(GameRepository repository)
+    public SettingsViewModel(GameRepository repository, SteamService steam)
     {
         this.repository = repository;
+        this.steam = steam;
+        steamApiKey = steam.ApiKey;
+    }
+
+    public string SteamApiKey
+    {
+        get => steamApiKey;
+        set
+        {
+            if (SetProperty(ref steamApiKey, value ?? string.Empty))
+                steam.ApiKey = steamApiKey;
+        }
     }
 
     public string StatusMessage
