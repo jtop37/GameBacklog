@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:GameBacklog.ViewModels"
+             x:Class="GameBacklog.Views.SettingsPage"
+             x:DataType="vm:SettingsViewModel"
+             Title="Settings">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="24" Spacing="16" MaximumWidthRequest="560">
+            <VerticalStackLayout Spacing="8">
+                <Label Text="Backup" FontSize="20" FontAttributes="Bold" />
+                <Label Text="Export your library to a file or import games from an earlier export. Cover images are not included."
+                       TextColor="{StaticResource Gray500}" />
+                <Button Text="Export library" Clicked="OnExportClicked" />
+                <Button Text="Import library"
+                        Clicked="OnImportClicked"
+                        BackgroundColor="{StaticResource Gray500}" />
+                <Label Text="{Binding StatusMessage}" />
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>

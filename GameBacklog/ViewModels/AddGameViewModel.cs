@@ -203,6 +203,8 @@ public class AddGameViewModel : ObservableObject
             editedGame.Title = Title.Trim();
             editedGame.Platform = Platform ?? "Other";
             editedGame.Year = year;
+            if (editedGame.ImagePath != ImagePath)
+                CoverStorage.Delete(editedGame.ImagePath);
             editedGame.ImagePath = ImagePath;
             editedGame.Status = (GameStatus)Math.Max(StatusIndex, 0);
             editedGame.Rating = (int)RatingValue;
@@ -237,17 +239,15 @@ public class AddGameViewModel : ObservableObject
         if (file is null)
             return;
 
-        var coversDirectory = Path.Combine(FileSystem.AppDataDirectory, "covers");
-        Directory.CreateDirectory(coversDirectory);
+        await using var source = await file.OpenReadAsync();
+        SetCover(await CoverStorage.SaveAsync(source, Path.GetExtension(file.FileName)));
+    }
 
-        var targetPath = Path.Combine(coversDirectory, $"{Guid.NewGuid()}{Path.GetExtension(file.FileName)}");
+    private void SetCover(string path)
+    {
+        if (ImagePath != editedGame?.ImagePath)
+            CoverStorage.Delete(ImagePath);
 
-        await using (var source = await file.OpenReadAsync())
-        await using (var target = File.Create(targetPath))
-        {
-            await source.CopyToAsync(target);
-        }
-
-        ImagePath = targetPath;
+        ImagePath = path;
     }
 }
