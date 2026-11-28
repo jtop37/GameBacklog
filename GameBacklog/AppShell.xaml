@@ -15,6 +15,10 @@
             Title="Statistics"
             ContentTemplate="{DataTemplate views:StatisticsPage}"
             Route="statistics" />
+        <ShellContent
+            Title="Settings"
+            ContentTemplate="{DataTemplate views:SettingsPage}"
+            Route="settings" />
     </TabBar>
 
 </Shell>
