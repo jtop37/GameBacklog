@@ -54,4 +54,25 @@ public class SteamService
 
         return new SteamGameDetails(appId, name ?? string.Empty, year, header);
     }
+
+    public async Task<string?> DownloadCoverAsync(int appId, string? fallbackUrl)
+    {
+        var urls = new[]
+        {
+            $"https://shared.steamstatic.com/store_item_assets/steam/apps/{appId}/library_600x900.jpg",
+            fallbackUrl
+        };
+
+        foreach (var url in urls.Where(url => !string.IsNullOrEmpty(url)))
+        {
+            using var response = await http.GetAsync(url);
+            if (!response.IsSuccessStatusCode)
+                continue;
+
+            await using var stream = await response.Content.ReadAsStreamAsync();
+            return await CoverStorage.SaveAsync(stream, ".jpg");
+        }
+
+        return null;
+    }
 }

@@ -86,6 +86,9 @@ public class AddGameViewModel : ObservableObject
         if (details?.Year is { } year)
             YearText = year.ToString();
 
+        if (await steam.DownloadCoverAsync(result.AppId, details?.HeaderImageUrl) is { } cover)
+            SetCover(cover);
+
         SteamMessage = $"Filled in from Steam: {Title}";
         IsSearchingSteam = false;
     }
