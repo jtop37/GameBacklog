@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace GameBacklog.Services;
 
@@ -60,11 +61,19 @@ public class SteamService
 
         int? year = null;
         if (data.TryGetProperty("release_date", out var release) &&
-            release.TryGetProperty("date", out var date) &&
-            DateTime.TryParse(date.GetString(), CultureInfo.CurrentCulture, DateTimeStyles.None, out var released))
-            year = released.Year;
+            release.TryGetProperty("date", out var date))
+            year = ParseYear(date.GetString());
 
         return new SteamGameDetails(appId, name ?? string.Empty, year, header);
+    }
+
+    public static int? ParseYear(string? date)
+    {
+        if (string.IsNullOrWhiteSpace(date))
+            return null;
+
+        var match = Regex.Match(date, @"\b(19|20)\d{2}\b");
+        return match.Success ? int.Parse(match.Value, CultureInfo.InvariantCulture) : null;
     }
 
     public async Task<IReadOnlyList<SteamAchievement>> GetAchievementsAsync(int appId)
