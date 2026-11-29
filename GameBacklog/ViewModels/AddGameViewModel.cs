@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using System.Windows.Input;
 using GameBacklog.Common;
 using GameBacklog.Models;
@@ -64,14 +65,23 @@ public class AddGameViewModel : ObservableObject
         SteamMessage = string.Empty;
         SteamResults.Clear();
 
-        var results = await steam.SearchAsync(SteamQuery.Trim());
-        foreach (var result in results.Take(10))
-            SteamResults.Add(result);
+        try
+        {
+            var results = await steam.SearchAsync(SteamQuery.Trim());
+            foreach (var result in results.Take(10))
+                SteamResults.Add(result);
 
-        if (SteamResults.Count == 0)
-            SteamMessage = "No games found on Steam.";
-
-        IsSearchingSteam = false;
+            if (SteamResults.Count == 0)
+                SteamMessage = "No games found on Steam.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            SteamMessage = "Could not reach Steam. Check your internet connection.";
+        }
+        finally
+        {
+            IsSearchingSteam = false;
+        }
     }
 
     public async Task SelectSteamResultAsync(SteamSearchResult result)
@@ -79,23 +89,33 @@ public class AddGameViewModel : ObservableObject
         IsSearchingSteam = true;
         SteamResults.Clear();
 
-        var details = await steam.GetDetailsAsync(result.AppId);
+        try
+        {
+            var details = await steam.GetDetailsAsync(result.AppId);
 
-        steamAppId = result.AppId;
-        Title = details?.Name is { Length: > 0 } name ? name : result.Name;
-        Platform = "PC";
-        if (details?.Year is { } year)
-            YearText = year.ToString();
+            steamAppId = result.AppId;
+            Title = details?.Name is { Length: > 0 } name ? name : result.Name;
+            Platform = "PC";
+            if (details?.Year is { } year)
+                YearText = year.ToString();
 
-        if (await steam.DownloadCoverAsync(result.AppId, details?.HeaderImageUrl) is { } cover)
-            SetCover(cover);
+            if (await steam.DownloadCoverAsync(result.AppId, details?.HeaderImageUrl) is { } cover)
+                SetCover(cover);
 
-        steamAchievements = await steam.GetAchievementsAsync(result.AppId);
+            steamAchievements = await steam.GetAchievementsAsync(result.AppId);
 
-        SteamMessage = steamAchievements.Count > 0
-            ? $"Filled in from Steam: {Title} ({steamAchievements.Count} achievements)"
-            : $"Filled in from Steam: {Title}";
-        IsSearchingSteam = false;
+            SteamMessage = steamAchievements.Count > 0
+                ? $"Filled in from Steam: {Title} ({steamAchievements.Count} achievements)"
+                : $"Filled in from Steam: {Title}";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            SteamMessage = "Could not load details from Steam. You can still fill in the game manually.";
+        }
+        finally
+        {
+            IsSearchingSteam = false;
+        }
     }
 
     public IReadOnlyList<string> Platforms { get; } = new[]
